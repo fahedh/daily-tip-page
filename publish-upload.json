@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "target": {
+    "account": "fahedh",
+    "project": "daily-tip-page",
+    "service": "gh-pages",
+    "environment": "github-pages"
+  },
+  "files": [
+    "app.js",
+    "index.html",
+    "style.css",
+    "tips.js"
+  ]
+}
