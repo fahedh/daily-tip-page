@@ -1,0 +1,170 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const pageUrl = pathToFileURL(join(root, "index.html")).href;
+
+let browser;
+
+async function launch() {
+  try {
+    return await chromium.launch();
+  } catch (firstError) {
+    // Fall back to a browser already installed on the PC.
+    for (const channel of ["chrome", "msedge"]) {
+      try {
+        return await chromium.launch({ channel });
+      } catch {
+        // try the next one
+      }
+    }
+    throw firstError;
+  }
+}
+
+// The page picks with Math.random(). window.name survives reloads in a tab, so
+// the test sets it to control the random value for the next load.
+async function newPage(viewport) {
+  const context = await browser.newContext({ viewport: viewport ?? { width: 1280, height: 800 } });
+  await context.addInitScript(() => {
+    const value = parseFloat(window.name);
+    if (!Number.isNaN(value)) {
+      Math.random = () => value;
+    }
+  });
+  const page = await context.newPage();
+  return { page, context };
+}
+
+async function openWith(page, randomValue, reload) {
+  await page.evaluate((v) => {
+    window.name = String(v);
+  }, randomValue);
+  if (reload) {
+    await page.reload();
+  } else {
+    await page.goto(pageUrl);
+  }
+}
+
+function valueFor(index, count) {
+  return (index + 0.5) / count;
+}
+
+before(async () => {
+  browser = await launch();
+});
+
+after(async () => {
+  await browser?.close();
+});
+
+test("random-tip: every bundled tip can be shown and each reload selects again", async () => {
+  const { page, context } = await newPage();
+  try {
+    await page.goto(pageUrl);
+    const tips = await page.evaluate(() => window.TIPS);
+    assert.ok(tips.length >= 3, "at least three tips are bundled");
+
+    for (let i = 0; i < tips.length; i++) {
+      await openWith(page, valueFor(i, tips.length), true);
+      const shown = (await page.locator("#tip").textContent()).trim();
+      assert.equal(shown, tips[i], `random value for tip ${i} shows tip ${i}`);
+      assert.ok(await page.locator("#tip").isVisible(), "tip is visible");
+    }
+
+    // Reload runs the selection again: two different random inputs, two different tips.
+    await openWith(page, 0.0, true);
+    const first = await page.locator("#tip").textContent();
+    await openWith(page, 0.999, true);
+    const second = await page.locator("#tip").textContent();
+    assert.equal(first.trim(), tips[0]);
+    assert.equal(second.trim(), tips[tips.length - 1]);
+    assert.notEqual(first, second);
+
+    // Same random input twice shows the same tip again (repeats allowed).
+    await openWith(page, 0.5, true);
+    const again = await page.locator("#tip").textContent();
+    await openWith(page, 0.5, true);
+    assert.equal(await page.locator("#tip").textContent(), again);
+  } finally {
+    await context.close();
+  }
+});
+
+test("static-page: works from plain files with no outside requests or data collection", async () => {
+  const { page, context } = await newPage();
+  const requested = [];
+  page.on("request", (request) => requested.push(request.url()));
+  const consoleErrors = [];
+  page.on("pageerror", (error) => consoleErrors.push(String(error)));
+  try {
+    await page.goto(pageUrl);
+    await page.reload();
+    assert.ok((await page.locator("#tip").textContent()).trim().length > 0, "a tip is shown");
+    assert.ok(requested.length > 0);
+    for (const url of requested) {
+      assert.ok(url.startsWith("file:"), `request stays on local files: ${url}`);
+    }
+    assert.deepEqual(consoleErrors, []);
+    assert.deepEqual(await context.cookies(), [], "no cookies are set");
+    assert.equal(await page.evaluate(() => localStorage.length), 0, "nothing is stored");
+  } finally {
+    await context.close();
+  }
+
+  // The source itself holds no outside addresses or network/storage calls.
+  for (const file of ["index.html", "style.css", "tips.js", "app.js"]) {
+    const source = readFileSync(join(root, file), "utf8");
+    assert.doesNotMatch(source, /https?:\/\//i, `${file} has no outside address`);
+    assert.doesNotMatch(
+      source,
+      /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|indexedDB)\b|document\.cookie/,
+      `${file} makes no network or storage calls`
+    );
+  }
+});
+
+test("screen-fit: every tip fits phone and desktop widths with no horizontal scrolling", async () => {
+  const widths = [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 768, height: 1024 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 }
+  ];
+  for (const viewport of widths) {
+    const { page, context } = await newPage(viewport);
+    try {
+      await page.goto(pageUrl);
+      const tips = await page.evaluate(() => window.TIPS);
+      // Includes the longest tip, since every tip is shown in turn.
+      for (let i = 0; i < tips.length; i++) {
+        await openWith(page, valueFor(i, tips.length), true);
+        const label = `${viewport.width}px, tip ${i}`;
+        const metrics = await page.evaluate(() => {
+          const box = document.getElementById("tip").getBoundingClientRect();
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+            bodyScrollWidth: document.body.scrollWidth,
+            left: box.left,
+            right: box.right,
+            width: box.width
+          };
+        });
+        assert.ok(metrics.scrollWidth <= metrics.clientWidth, `${label}: page has no horizontal overflow`);
+        assert.ok(metrics.bodyScrollWidth <= metrics.clientWidth, `${label}: body has no horizontal overflow`);
+        assert.ok(metrics.left >= 0 && metrics.right <= metrics.clientWidth, `${label}: tip sits inside the screen`);
+        assert.ok(metrics.width > 0, `${label}: tip has size`);
+        assert.ok(await page.locator("#tip").isVisible(), `${label}: tip is visible`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
