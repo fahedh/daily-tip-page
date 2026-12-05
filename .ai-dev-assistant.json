@@ -1,0 +1,4 @@
+{
+  "checks": [["npm", "test"]],
+  "install": ["npm", "install"]
+}

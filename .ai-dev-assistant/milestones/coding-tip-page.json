@@ -1,0 +1,17 @@
+{
+  "milestone": "coding-tip-page",
+  "checks": {
+    "random-tip": {
+      "test": "random-tip: every bundled tip can be shown and each reload selects again",
+      "file": "tests/page.test.mjs"
+    },
+    "static-page": {
+      "test": "static-page: works from plain files with no outside requests or data collection",
+      "file": "tests/page.test.mjs"
+    },
+    "screen-fit": {
+      "test": "screen-fit: every tip fits phone and desktop widths with no horizontal scrolling",
+      "file": "tests/page.test.mjs"
+    }
+  }
+}
