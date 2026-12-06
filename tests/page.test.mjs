@@ -296,3 +296,55 @@ test("page-heading-fit: heading, tip and footer fit every width with no horizont
     }
   }
 });
+
+test("tagline: One new tip every day. appears once, directly under the heading, and fits every width", async () => {
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  assert.equal(html.split("One new tip every day.").length - 1, 1, "sentence appears once in index.html");
+  const sizes = [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 768, height: 1024 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 }
+  ];
+  for (const viewport of sizes) {
+    const { page, context } = await newPage(viewport);
+    try {
+      await page.goto(pageUrl);
+      const label = `${viewport.width}px`;
+      const m = await page.evaluate(() => {
+        const h1 = document.querySelector("h1");
+        const next = h1.nextElementSibling;
+        const tip = document.getElementById("tip");
+        const r = next.getBoundingClientRect();
+        return {
+          tag: next.tagName,
+          text: next.textContent.trim(),
+          afterIsTip: next.nextElementSibling === tip,
+          count: [...document.body.querySelectorAll("*")].filter(
+            (el) => el.children.length === 0 && el.textContent.includes("One new tip every day.")
+          ).length,
+          h1Bottom: h1.getBoundingClientRect().bottom,
+          top: r.top,
+          bottom: r.bottom,
+          left: r.left,
+          right: r.right,
+          tipTop: tip.getBoundingClientRect().top,
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth
+        };
+      });
+      assert.equal(m.tag, "P", `${label}: a paragraph follows the heading`);
+      assert.equal(m.text, "One new tip every day.", `${label}: exact sentence under the heading`);
+      assert.ok(m.afterIsTip, `${label}: the tip follows the sentence`);
+      assert.equal(m.count, 1, `${label}: sentence shown once`);
+      assert.ok(m.h1Bottom <= m.top && m.bottom <= m.tipTop, `${label}: between heading and tip`);
+      assert.ok(m.left >= 0 && m.right <= m.clientWidth, `${label}: sentence sits inside the screen`);
+      assert.ok(m.scrollWidth <= m.clientWidth, `${label}: no horizontal overflow`);
+      assert.ok(await page.locator("p.tagline").isVisible(), `${label}: sentence is visible`);
+      assert.ok((await page.locator("#tip").textContent()).trim().length > 0, `${label}: tip still shows`);
+    } finally {
+      await context.close();
+    }
+  }
+});
