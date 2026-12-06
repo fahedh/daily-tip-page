@@ -226,3 +226,73 @@ test("footer-year: a small footer below the tip shows the current year and fits 
   }
   assert.doesNotMatch(readFileSync(join(root, "index.html"), "utf8"), /(19|20)\d\d/, "index.html has no hard-coded year");
 });
+
+test("page-heading-shown: one visible h1 reads Daily coding tip above the tip", async () => {
+  const { page, context } = await newPage();
+  try {
+    await page.goto(pageUrl);
+    const h1 = page.locator("h1");
+    assert.equal(await h1.count(), 1, "exactly one h1");
+    assert.equal((await h1.textContent()).trim(), "Daily coding tip");
+    assert.ok(await h1.isVisible(), "heading is visible");
+    const m = await page.evaluate(() => ({
+      h1Bottom: document.querySelector("h1").getBoundingClientRect().bottom,
+      tipTop: document.getElementById("tip").getBoundingClientRect().top
+    }));
+    assert.ok(m.h1Bottom <= m.tipTop, "heading sits above the tip");
+  } finally {
+    await context.close();
+  }
+});
+
+test("page-heading-tip-footer: the tip and the year footer still work", async () => {
+  const { page, context } = await newPage();
+  try {
+    await page.goto(pageUrl);
+    const tips = await page.evaluate(() => window.TIPS);
+    const shown = (await page.locator("#tip").textContent()).trim();
+    assert.ok(tips.includes(shown), "a bundled tip is shown");
+    assert.ok(await page.locator("#tip").isVisible(), "tip is visible");
+    const year = await page.evaluate(() => new Date().getFullYear());
+    assert.equal((await page.locator("footer").textContent()).replace(/\s+/g, " ").trim(), `© ${year}`);
+  } finally {
+    await context.close();
+  }
+});
+
+test("page-heading-fit: heading, tip and footer fit every width with no horizontal scrolling", async () => {
+  const sizes = [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 768, height: 1024 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 }
+  ];
+  for (const viewport of sizes) {
+    const { page, context } = await newPage(viewport);
+    try {
+      await page.goto(pageUrl);
+      const m = await page.evaluate(() => {
+        const rect = (sel) => {
+          const r = document.querySelector(sel).getBoundingClientRect();
+          return { left: r.left, right: r.right, width: r.width };
+        };
+        return {
+          parts: [rect("h1"), rect("#tip"), rect("footer")],
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth
+        };
+      });
+      const label = `${viewport.width}px`;
+      assert.ok(m.scrollWidth <= m.clientWidth, `${label}: no horizontal overflow`);
+      for (const p of m.parts) {
+        assert.ok(p.width > 0, `${label}: part has size`);
+        assert.ok(p.left >= 0 && p.right <= m.clientWidth, `${label}: part sits inside the screen`);
+      }
+      assert.ok(await page.locator("h1").isVisible(), `${label}: heading is visible`);
+      assert.ok(await page.locator("footer").isVisible(), `${label}: footer is visible`);
+    } finally {
+      await context.close();
+    }
+  }
+});

@@ -1,0 +1,17 @@
+{
+  "milestone": "page-heading",
+  "checks": {
+    "page-heading-shown": {
+      "test": "page-heading-shown: one visible h1 reads Daily coding tip above the tip",
+      "file": "tests/page.test.mjs"
+    },
+    "page-heading-tip-footer": {
+      "test": "page-heading-tip-footer: the tip and the year footer still work",
+      "file": "tests/page.test.mjs"
+    },
+    "page-heading-fit": {
+      "test": "page-heading-fit: heading, tip and footer fit every width with no horizontal scrolling",
+      "file": "tests/page.test.mjs"
+    }
+  }
+}
