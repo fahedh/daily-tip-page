@@ -168,3 +168,61 @@ test("screen-fit: every tip fits phone and desktop widths with no horizontal scr
     }
   }
 });
+
+test("footer-year: a small footer below the tip shows the current year and fits every width", async () => {
+  const viewports = [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 }
+  ];
+  for (const viewport of viewports) {
+    const { page, context } = await newPage(viewport);
+    try {
+      await page.goto(pageUrl);
+      const label = `${viewport.width}px`;
+      const footer = page.locator("footer");
+      assert.equal(await footer.count(), 1, `${label}: one footer exists`);
+      assert.ok(await footer.isVisible(), `${label}: footer is visible`);
+
+      const text = (await footer.textContent()).replace(/\s+/g, " ").trim();
+      const year = await page.evaluate(() => new Date().getFullYear());
+      assert.equal(text, `© ${year}`, `${label}: footer shows the current year`);
+
+      const metrics = await page.evaluate(() => {
+        const tip = document.getElementById("tip").getBoundingClientRect();
+        const foot = document.querySelector("footer").getBoundingClientRect();
+        const tipStyle = getComputedStyle(document.getElementById("tip"));
+        const footStyle = getComputedStyle(document.querySelector("footer"));
+        return {
+          tipBottom: tip.bottom,
+          footTop: foot.top,
+          footLeft: foot.left,
+          footRight: foot.right,
+          tipFont: parseFloat(tipStyle.fontSize),
+          footFont: parseFloat(footStyle.fontSize),
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth
+        };
+      });
+      assert.ok(metrics.footTop >= metrics.tipBottom, `${label}: footer sits below the tip`);
+      assert.ok(metrics.footFont < metrics.tipFont, `${label}: footer text is smaller than the tip`);
+      assert.ok(metrics.footLeft >= 0 && metrics.footRight <= metrics.clientWidth, `${label}: footer sits inside the screen`);
+      assert.ok(metrics.scrollWidth <= metrics.clientWidth, `${label}: no horizontal overflow`);
+      assert.ok((await page.locator("#tip").textContent()).trim().length > 0, `${label}: tip still shows`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // The year follows the visitor's clock rather than being written into the files.
+  const { page, context } = await newPage();
+  try {
+    await context.clock.install({ time: new Date("2031-06-15T12:00:00Z") });
+    await page.goto(pageUrl);
+    assert.equal((await page.locator("footer").textContent()).replace(/\s+/g, " ").trim(), "© 2031");
+  } finally {
+    await context.close();
+  }
+  assert.doesNotMatch(readFileSync(join(root, "index.html"), "utf8"), /(19|20)\d\d/, "index.html has no hard-coded year");
+});
