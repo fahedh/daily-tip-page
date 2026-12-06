@@ -1,4 +1,10 @@
 (function () {
+  // Footer year comes from the visitor's own clock, so it is never hard-coded.
+  var yearEl = document.getElementById("year");
+  if (yearEl) {
+    yearEl.textContent = String(new Date().getFullYear());
+  }
+
   var tips = window.TIPS;
   var el = document.getElementById("tip");
   if (!el || !tips || !tips.length) {
