@@ -321,7 +321,8 @@ test("tip-count: a Tip number N of M line appears once under the tip, matches it
             id: next.id,
             tag: next.tagName,
             text: next.textContent.trim(),
-            hintFollows: next.nextElementSibling?.textContent.trim(),
+            buttonFollows: next.nextElementSibling?.id,
+            hintFollows: next.nextElementSibling?.nextElementSibling?.textContent.trim(),
             occurrences: document.body.innerText.split(/Tip number \d+ of \d+/).length - 1,
             tipBottom: tip.getBoundingClientRect().bottom,
             top: r.top,
@@ -338,7 +339,8 @@ test("tip-count: a Tip number N of M line appears once under the tip, matches it
         assert.equal(m.tag, "P", `${label}: it is a paragraph`);
         assert.equal(m.text, `Tip number ${i + 1} of ${tips.length}`, `${label}: position and total match`);
         assert.equal(m.occurrences, 1, `${label}: line appears once`);
-        assert.equal(m.hintFollows, "Reload the page for another tip.", `${label}: hint comes after the line`);
+        assert.equal(m.buttonFollows, "show-another", `${label}: the button comes after the line`);
+        assert.equal(m.hintFollows, "Press the button or reload the page for another tip.", `${label}: hint comes after the button`);
         assert.ok(m.tipBottom <= m.top, `${label}: line sits under the tip`);
         assert.ok(m.fontSize < m.tipFont, `${label}: line is smaller than the tip`);
         assert.ok(m.width > 0 && m.left >= 0 && m.right <= m.clientWidth, `${label}: line sits inside the screen`);

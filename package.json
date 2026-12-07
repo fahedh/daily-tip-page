@@ -4,7 +4,7 @@
   "private": true,
   "description": "A small static page that shows one random coding tip each time you open it.",
   "scripts": {
-    "test": "node --test tests/page.test.mjs tests/publish.test.mjs"
+    "test": "node --test tests/page.test.mjs tests/publish.test.mjs tests/next-tip.test.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

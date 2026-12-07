@@ -9,6 +9,7 @@
   "files": [
     "app.js",
     "index.html",
+    "pick-tip.js",
     "style.css",
     "tips.js"
   ]
