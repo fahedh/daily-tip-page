@@ -17,4 +17,8 @@
   }
   el.textContent = tips[index];
   el.setAttribute("data-tip-index", String(index));
+  var countEl = document.getElementById("tip-count");
+  if (countEl) {
+    countEl.textContent = "Tip number " + (index + 1) + " of " + tips.length;
+  }
 })();

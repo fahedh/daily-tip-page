@@ -297,6 +297,60 @@ test("page-heading-fit: heading, tip and footer fit every width with no horizont
   }
 });
 
+test("tip-count: a Tip number N of M line appears once under the tip, matches it and fits every width", async () => {
+  const sizes = [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 768, height: 1024 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 }
+  ];
+  for (const viewport of sizes) {
+    const { page, context } = await newPage(viewport);
+    try {
+      await page.goto(pageUrl);
+      const tips = await page.evaluate(() => window.TIPS);
+      for (let i = 0; i < tips.length; i++) {
+        await openWith(page, valueFor(i, tips.length), true);
+        const label = `${viewport.width}px, tip ${i}`;
+        const m = await page.evaluate(() => {
+          const tip = document.getElementById("tip");
+          const next = tip.nextElementSibling;
+          const r = next.getBoundingClientRect();
+          return {
+            id: next.id,
+            tag: next.tagName,
+            text: next.textContent.trim(),
+            hintFollows: next.nextElementSibling?.textContent.trim(),
+            occurrences: document.body.innerText.split(/Tip number \d+ of \d+/).length - 1,
+            tipBottom: tip.getBoundingClientRect().bottom,
+            top: r.top,
+            left: r.left,
+            right: r.right,
+            width: r.width,
+            fontSize: parseFloat(getComputedStyle(next).fontSize),
+            tipFont: parseFloat(getComputedStyle(tip).fontSize),
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth
+          };
+        });
+        assert.equal(m.id, "tip-count", `${label}: the line directly follows the tip`);
+        assert.equal(m.tag, "P", `${label}: it is a paragraph`);
+        assert.equal(m.text, `Tip number ${i + 1} of ${tips.length}`, `${label}: position and total match`);
+        assert.equal(m.occurrences, 1, `${label}: line appears once`);
+        assert.equal(m.hintFollows, "Reload the page for another tip.", `${label}: hint comes after the line`);
+        assert.ok(m.tipBottom <= m.top, `${label}: line sits under the tip`);
+        assert.ok(m.fontSize < m.tipFont, `${label}: line is smaller than the tip`);
+        assert.ok(m.width > 0 && m.left >= 0 && m.right <= m.clientWidth, `${label}: line sits inside the screen`);
+        assert.ok(m.scrollWidth <= m.clientWidth, `${label}: no horizontal overflow`);
+        assert.ok(await page.locator("#tip-count").isVisible(), `${label}: line is visible`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test("tagline: One new tip every day. appears once, directly under the heading, and fits every width", async () => {
   const html = readFileSync(join(root, "index.html"), "utf8");
   assert.equal(html.split("One new tip every day.").length - 1, 1, "sentence appears once in index.html");

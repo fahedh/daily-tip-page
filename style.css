@@ -66,9 +66,16 @@ body {
 }
 
 .tip {
-  margin: 0 0 1.25rem;
+  margin: 0 0 0.5rem;
   font-size: 1.25rem;
   overflow-wrap: anywhere;
+}
+
+.tip-count {
+  margin: 0 0 1.25rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  color: var(--muted);
 }
 
 .hint {
