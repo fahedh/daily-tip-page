@@ -15,10 +15,23 @@
   if (index >= tips.length) {
     index = tips.length - 1;
   }
-  el.textContent = tips[index];
-  el.setAttribute("data-tip-index", String(index));
   var countEl = document.getElementById("tip-count");
-  if (countEl) {
-    countEl.textContent = "Tip number " + (index + 1) + " of " + tips.length;
+
+  function show(i) {
+    index = i;
+    el.textContent = tips[i];
+    el.setAttribute("data-tip-index", String(i));
+    if (countEl) {
+      countEl.textContent = "Tip number " + (i + 1) + " of " + tips.length;
+    }
+  }
+
+  show(index);
+
+  var button = document.getElementById("show-another");
+  if (button) {
+    button.addEventListener("click", function () {
+      show(window.pickNextTipIndex(tips.length, index, Math.random));
+    });
   }
 })();
