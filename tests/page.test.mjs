@@ -187,7 +187,7 @@ test("footer-year: a small footer below the tip shows the current year and fits 
 
       const text = (await footer.textContent()).replace(/\s+/g, " ").trim();
       const year = await page.evaluate(() => new Date().getFullYear());
-      assert.equal(text, `© ${year}`, `${label}: footer shows the current year`);
+      assert.equal(text, `© ${year}. Tips are chosen at random.`, `${label}: footer shows the current year`);
 
       const metrics = await page.evaluate(() => {
         const tip = document.getElementById("tip").getBoundingClientRect();
@@ -220,7 +220,7 @@ test("footer-year: a small footer below the tip shows the current year and fits 
   try {
     await context.clock.install({ time: new Date("2031-06-15T12:00:00Z") });
     await page.goto(pageUrl);
-    assert.equal((await page.locator("footer").textContent()).replace(/\s+/g, " ").trim(), "© 2031");
+    assert.equal((await page.locator("footer").textContent()).replace(/\s+/g, " ").trim(), "© 2031. Tips are chosen at random.");
   } finally {
     await context.close();
   }
@@ -254,7 +254,7 @@ test("page-heading-tip-footer: the tip and the year footer still work", async ()
     assert.ok(tips.includes(shown), "a bundled tip is shown");
     assert.ok(await page.locator("#tip").isVisible(), "tip is visible");
     const year = await page.evaluate(() => new Date().getFullYear());
-    assert.equal((await page.locator("footer").textContent()).replace(/\s+/g, " ").trim(), `© ${year}`);
+    assert.equal((await page.locator("footer").textContent()).replace(/\s+/g, " ").trim(), `© ${year}. Tips are chosen at random.`);
   } finally {
     await context.close();
   }
