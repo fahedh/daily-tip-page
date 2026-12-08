@@ -5,6 +5,12 @@
     yearEl.textContent = String(new Date().getFullYear());
   }
 
+  // Weekday name comes from the visitor's own clock; nothing is sent anywhere.
+  var dayEl = document.getElementById("day-of-week");
+  if (dayEl) {
+    dayEl.textContent = new Date().toLocaleDateString("en-US", { weekday: "long" });
+  }
+
   var tips = window.TIPS;
   var el = document.getElementById("tip");
   if (!el || !tips || !tips.length) {

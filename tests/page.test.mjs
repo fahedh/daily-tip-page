@@ -315,10 +315,13 @@ test("tip-count: a Tip N of M line appears once under the tip, matches it and fi
         const label = `${viewport.width}px, tip ${i}`;
         const m = await page.evaluate(() => {
           const tip = document.getElementById("tip");
-          const next = tip.nextElementSibling;
+          // The weekday line (day-of-week) sits directly under the tip; this line follows it.
+          const day = tip.nextElementSibling;
+          const next = day.nextElementSibling;
           const r = next.getBoundingClientRect();
           return {
             id: next.id,
+            dayId: day.id,
             tag: next.tagName,
             text: next.textContent.trim(),
             buttonFollows: next.nextElementSibling?.id,
@@ -335,7 +338,8 @@ test("tip-count: a Tip N of M line appears once under the tip, matches it and fi
             clientWidth: document.documentElement.clientWidth
           };
         });
-        assert.equal(m.id, "tip-count", `${label}: the line directly follows the tip`);
+        assert.equal(m.dayId, "day-of-week", `${label}: the weekday line directly follows the tip`);
+        assert.equal(m.id, "tip-count", `${label}: the line follows the weekday line`);
         assert.equal(m.tag, "P", `${label}: it is a paragraph`);
         assert.equal(m.text, `Tip ${i + 1} of ${tips.length}`, `${label}: position and total match`);
         assert.equal(m.occurrences, 1, `${label}: line appears once`);
@@ -399,6 +403,81 @@ test("tagline: One new tip every day. appears once, directly under the heading, 
       assert.ok(m.scrollWidth <= m.clientWidth, `${label}: no horizontal overflow`);
       assert.ok(await page.locator("p.tagline").isVisible(), `${label}: sentence is visible`);
       assert.ok((await page.locator("#tip").textContent()).trim().length > 0, `${label}: tip still shows`);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("day-of-week: today's weekday shows once in small grey text under the tip and fits every width", async () => {
+  const sizes = [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 768, height: 1024 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 }
+  ];
+  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  for (const viewport of sizes) {
+    const { page, context } = await newPage(viewport);
+    try {
+      await page.goto(pageUrl);
+      const label = `${viewport.width}px`;
+      const m = await page.evaluate(() => {
+        const tip = document.getElementById("tip");
+        const day = tip.nextElementSibling;
+        const countLine = day.nextElementSibling;
+        const r = day.getBoundingClientRect();
+        const style = getComputedStyle(day);
+        return {
+          countId: countLine.id,
+          id: day.id,
+          tag: day.tagName,
+          text: day.textContent.trim(),
+          expected: new Date().toLocaleDateString("en-US", { weekday: "long" }),
+          buttonFollows: countLine.nextElementSibling?.id,
+          hintFollows: countLine.nextElementSibling?.nextElementSibling?.textContent.trim(),
+          occurrences: document.querySelectorAll("#day-of-week, .day-of-week").length,
+          tipBottom: tip.getBoundingClientRect().bottom,
+          top: r.top,
+          left: r.left,
+          right: r.right,
+          width: r.width,
+          color: style.color,
+          mutedColor: getComputedStyle(countLine).color,
+          fontSize: parseFloat(style.fontSize),
+          tipFont: parseFloat(getComputedStyle(tip).fontSize),
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth
+        };
+      });
+      assert.equal(m.occurrences, 1, `${label}: exactly one weekday line`);
+      assert.equal(m.id, "day-of-week", `${label}: the weekday line is directly under the tip (tip.nextElementSibling)`);
+      assert.equal(m.countId, "tip-count", `${label}: the Tip number line comes after the weekday line`);
+      assert.equal(m.tag, "P", `${label}: it is a paragraph`);
+      assert.ok(names.includes(m.text), `${label}: shows an English weekday name`);
+      assert.equal(m.text, m.expected, `${label}: equals today's weekday`);
+      assert.equal(m.buttonFollows, "show-another", `${label}: the button comes after the Tip number line`);
+      assert.equal(m.hintFollows, "Press the button or reload the page for another tip.", `${label}: hint comes after the button`);
+      assert.ok(m.tipBottom <= m.top, `${label}: line sits under the tip`);
+      assert.ok(m.fontSize < m.tipFont, `${label}: line is smaller than the tip`);
+      assert.equal(m.color, m.mutedColor, `${label}: line uses the muted grey of the other small lines`);
+      assert.ok(m.width > 0 && m.left >= 0 && m.right <= m.clientWidth, `${label}: line sits inside the screen`);
+      assert.ok(m.scrollWidth <= m.clientWidth, `${label}: no horizontal overflow`);
+      assert.ok(await page.locator("#day-of-week").isVisible(), `${label}: line is visible`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // The weekday follows the visitor's own clock: 2031-06-15 is a Sunday, 2031-06-18 a Wednesday.
+  for (const [iso, name] of [["2031-06-15T12:00:00Z", "Sunday"], ["2031-06-18T12:00:00Z", "Wednesday"]]) {
+    const context = await browser.newContext({ timezoneId: "UTC" });
+    try {
+      await context.clock.install({ time: new Date(iso) });
+      const page = await context.newPage();
+      await page.goto(pageUrl);
+      assert.equal((await page.locator("#day-of-week").textContent()).trim(), name);
     } finally {
       await context.close();
     }
