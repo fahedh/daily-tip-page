@@ -315,16 +315,17 @@ test("tip-count: a Tip number N of M line appears once under the tip, matches it
         const label = `${viewport.width}px, tip ${i}`;
         const m = await page.evaluate(() => {
           const tip = document.getElementById("tip");
-          const next = tip.nextElementSibling;
+          // The weekday line (day-of-week) sits directly under the tip; this line follows it.
+          const day = tip.nextElementSibling;
+          const next = day.nextElementSibling;
           const r = next.getBoundingClientRect();
           return {
             id: next.id,
+            dayId: day.id,
             tag: next.tagName,
             text: next.textContent.trim(),
-            // The weekday line (day-of-week) sits between this line and the button.
-            dayFollows: next.nextElementSibling?.id,
-            buttonFollows: next.nextElementSibling?.nextElementSibling?.id,
-            hintFollows: next.nextElementSibling?.nextElementSibling?.nextElementSibling?.textContent.trim(),
+            buttonFollows: next.nextElementSibling?.id,
+            hintFollows: next.nextElementSibling?.nextElementSibling?.textContent.trim(),
             occurrences: document.body.innerText.split(/Tip number \d+ of \d+/).length - 1,
             tipBottom: tip.getBoundingClientRect().bottom,
             top: r.top,
@@ -337,12 +338,12 @@ test("tip-count: a Tip number N of M line appears once under the tip, matches it
             clientWidth: document.documentElement.clientWidth
           };
         });
-        assert.equal(m.id, "tip-count", `${label}: the line directly follows the tip`);
+        assert.equal(m.dayId, "day-of-week", `${label}: the weekday line directly follows the tip`);
+        assert.equal(m.id, "tip-count", `${label}: the line follows the weekday line`);
         assert.equal(m.tag, "P", `${label}: it is a paragraph`);
         assert.equal(m.text, `Tip number ${i + 1} of ${tips.length}`, `${label}: position and total match`);
         assert.equal(m.occurrences, 1, `${label}: line appears once`);
-        assert.equal(m.dayFollows, "day-of-week", `${label}: the weekday line comes after the line`);
-        assert.equal(m.buttonFollows, "show-another", `${label}: the button comes after the weekday line`);
+        assert.equal(m.buttonFollows, "show-another", `${label}: the button comes after the line`);
         assert.equal(m.hintFollows, "Press the button or reload the page for another tip.", `${label}: hint comes after the button`);
         assert.ok(m.tipBottom <= m.top, `${label}: line sits under the tip`);
         assert.ok(m.fontSize < m.tipFont, `${label}: line is smaller than the tip`);
@@ -424,8 +425,8 @@ test("day-of-week: today's weekday shows once in small grey text under the tip a
       const label = `${viewport.width}px`;
       const m = await page.evaluate(() => {
         const tip = document.getElementById("tip");
-        const countLine = tip.nextElementSibling;
-        const day = countLine.nextElementSibling;
+        const day = tip.nextElementSibling;
+        const countLine = day.nextElementSibling;
         const r = day.getBoundingClientRect();
         const style = getComputedStyle(day);
         return {
@@ -434,8 +435,8 @@ test("day-of-week: today's weekday shows once in small grey text under the tip a
           tag: day.tagName,
           text: day.textContent.trim(),
           expected: new Date().toLocaleDateString("en-US", { weekday: "long" }),
-          buttonFollows: day.nextElementSibling?.id,
-          hintFollows: day.nextElementSibling?.nextElementSibling?.textContent.trim(),
+          buttonFollows: countLine.nextElementSibling?.id,
+          hintFollows: countLine.nextElementSibling?.nextElementSibling?.textContent.trim(),
           occurrences: document.querySelectorAll("#day-of-week, .day-of-week").length,
           tipBottom: tip.getBoundingClientRect().bottom,
           top: r.top,
@@ -451,12 +452,12 @@ test("day-of-week: today's weekday shows once in small grey text under the tip a
         };
       });
       assert.equal(m.occurrences, 1, `${label}: exactly one weekday line`);
-      assert.equal(m.countId, "tip-count", `${label}: the Tip number line still directly follows the tip`);
-      assert.equal(m.id, "day-of-week", `${label}: the weekday line comes right after the Tip number line`);
+      assert.equal(m.id, "day-of-week", `${label}: the weekday line is directly under the tip (tip.nextElementSibling)`);
+      assert.equal(m.countId, "tip-count", `${label}: the Tip number line comes after the weekday line`);
       assert.equal(m.tag, "P", `${label}: it is a paragraph`);
       assert.ok(names.includes(m.text), `${label}: shows an English weekday name`);
       assert.equal(m.text, m.expected, `${label}: equals today's weekday`);
-      assert.equal(m.buttonFollows, "show-another", `${label}: the button comes after the line`);
+      assert.equal(m.buttonFollows, "show-another", `${label}: the button comes after the Tip number line`);
       assert.equal(m.hintFollows, "Press the button or reload the page for another tip.", `${label}: hint comes after the button`);
       assert.ok(m.tipBottom <= m.top, `${label}: line sits under the tip`);
       assert.ok(m.fontSize < m.tipFont, `${label}: line is smaller than the tip`);
