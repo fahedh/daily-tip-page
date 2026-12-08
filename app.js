@@ -22,7 +22,7 @@
     el.textContent = tips[i];
     el.setAttribute("data-tip-index", String(i));
     if (countEl) {
-      countEl.textContent = "Tip number " + (i + 1) + " of " + tips.length;
+      countEl.textContent = "Tip " +(i + 1) + " of " + tips.length;
     }
   }
 
