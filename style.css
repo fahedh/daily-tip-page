@@ -140,3 +140,9 @@ body {
     line-height: 1.5;
   }
 }
+
+@media (min-width: 900px) {
+  .tip {
+    font-size: 1.84rem;
+  }
+}
