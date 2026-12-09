@@ -130,6 +130,13 @@ body {
   text-align: center;
 }
 
+.footer-line {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 @media (min-width: 40rem) {
   .card {
     padding: 2.5rem;

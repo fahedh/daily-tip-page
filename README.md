@@ -11,4 +11,5 @@ Run all tests with `npm test` (run `npm install` once first; the page tests use 
 - `tests/publish.test.mjs`: checks the GitHub Pages upload list targets the saved destination and holds exactly the public site files the page needs.
 - `tests/next-tip.test.mjs`: checks that "Show another tip" always picks a different tip and can reach every other tip.
 - `tests/footer.test.mjs`: checks that "Tips are chosen at random." appears once in the footer, after the year.
+- `tests/footer-line.test.mjs`: checks that "A new tip every day" appears once in the footer, below the tip, with no horizontal scrolling at 375px and 1280px.
 - `tests/tip-size.test.mjs`: checks the tip is about 1.15x larger at 1280px, unchanged at 390px, and the longest tip has no horizontal scrolling at both widths.
