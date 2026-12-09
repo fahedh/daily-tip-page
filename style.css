@@ -119,6 +119,35 @@ body {
   color: var(--muted);
 }
 
+.share {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.share-link {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.share-link:hover {
+  color: var(--text);
+}
+
+.share-link:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
 .footer {
   margin: 1.5rem 0 0;
   width: 100%;

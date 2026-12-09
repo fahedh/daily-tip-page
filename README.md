@@ -11,3 +11,4 @@ Run all tests with `npm test` (run `npm install` once first; the page tests use 
 - `tests/publish.test.mjs`: checks the GitHub Pages upload list targets the saved destination and holds exactly the public site files the page needs.
 - `tests/next-tip.test.mjs`: checks that "Show another tip" always picks a different tip and can reach every other tip.
 - `tests/footer.test.mjs`: checks that "Tips are chosen at random." appears once in the footer, after the year.
+- `tests/share.test.mjs`: presses the "Share" link at phone and desktop widths and checks it copies the page address, shows "Link copied" for two seconds (restarting if pressed again), falls back safely without the clipboard API, and causes no horizontal scrolling or outside requests.

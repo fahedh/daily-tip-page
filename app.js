@@ -11,6 +11,56 @@
     dayEl.textContent = new Date().toLocaleDateString("en-US", { weekday: "long" });
   }
 
+  // Share link: copies this page's address; nothing is sent anywhere.
+  var shareEl = document.getElementById("share");
+  if (shareEl) {
+    var shareTimer = null;
+
+    var copyText = function (text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+        } catch (e) {
+          // fall through to the older way
+        }
+      }
+      var ok = false;
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.top = "0";
+      area.style.left = "0";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      try {
+        area.select();
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(area);
+      return Promise.resolve(ok);
+    };
+
+    shareEl.addEventListener("click", function () {
+      copyText(window.location.href).then(function (ok) {
+        if (!ok) {
+          return;
+        }
+        shareEl.textContent = "Link copied";
+        // Pressing again restarts the two seconds.
+        if (shareTimer !== null) {
+          clearTimeout(shareTimer);
+        }
+        shareTimer = setTimeout(function () {
+          shareEl.textContent = "Share";
+          shareTimer = null;
+        }, 2000);
+      });
+    });
+  }
+
   var tips = window.TIPS;
   var el = document.getElementById("tip");
   if (!el || !tips || !tips.length) {
