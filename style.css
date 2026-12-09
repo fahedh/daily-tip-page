@@ -107,6 +107,41 @@ body {
   filter: brightness(1.1);
 }
 
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button:disabled:hover {
+  filter: none;
+}
+
+/* The card is a wrapping row so "Previous tip" can sit next to "Show another tip"
+   (it comes later in the HTML but is ordered before the hint). */
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.75rem;
+}
+
+.card > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.card > .button {
+  flex: 0 1 auto;
+}
+
+#previous-tip {
+  order: 1;
+}
+
+.hint {
+  order: 2;
+}
+
 .button:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 2px;

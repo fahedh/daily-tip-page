@@ -32,12 +32,46 @@
     }
   }
 
-  show(index);
+  // Short in-memory history of the tips shown during this visit; nothing is saved or sent.
+  var MAX_HISTORY = 50;
+  var history = [];
+  var position = -1;
+  var previousButton = document.getElementById("previous-tip");
+
+  function updatePrevious() {
+    if (previousButton) {
+      previousButton.disabled = position <= 0;
+    }
+  }
+
+  function showNew(i) {
+    // A new tip replaces anything "ahead" of the current spot after going back.
+    history.length = position + 1;
+    history.push(i);
+    if (history.length > MAX_HISTORY) {
+      history.shift();
+    }
+    position = history.length - 1;
+    show(i);
+    updatePrevious();
+  }
+
+  showNew(index);
 
   var button = document.getElementById("show-another");
   if (button) {
     button.addEventListener("click", function () {
-      show(window.pickNextTipIndex(tips.length, index, Math.random));
+      showNew(window.pickNextTipIndex(tips.length, index, Math.random));
+    });
+  }
+
+  if (previousButton) {
+    previousButton.addEventListener("click", function () {
+      if (position > 0) {
+        position -= 1;
+        show(history[position]);
+        updatePrevious();
+      }
     });
   }
 })();
