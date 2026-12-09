@@ -11,3 +11,4 @@ Run all tests with `npm test` (run `npm install` once first; the page tests use 
 - `tests/publish.test.mjs`: checks the GitHub Pages upload list targets the saved destination and holds exactly the public site files the page needs.
 - `tests/next-tip.test.mjs`: checks that "Show another tip" always picks a different tip and can reach every other tip.
 - `tests/footer.test.mjs`: checks that "Tips are chosen at random." appears once in the footer, after the year.
+- `tests/today-date.test.mjs`: checks that the visitor's local date appears once directly above the tip in small centred grey text, fits phone and desktop widths, and follows the visitor's clock and timezone.

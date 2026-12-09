@@ -11,6 +11,15 @@
     dayEl.textContent = new Date().toLocaleDateString("en-US", { weekday: "long" });
   }
 
+  var dateEl = document.getElementById("today-date");
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  }
+
   var tips = window.TIPS;
   var el = document.getElementById("tip");
   if (!el || !tips || !tips.length) {
